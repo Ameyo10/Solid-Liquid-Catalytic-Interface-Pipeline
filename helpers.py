@@ -6,7 +6,6 @@ This file contains functions to:
 - create gpaw calculators for the calculation-> gpaw_calculator(label, kpts, **kwargs)
 - find lattice constants of the metal structures-> lattice_constant(metal)
 - build slab of metals-> build_slab(metal)
-- optimise a structure-> optimise_structure(bulk_structure, fmax)
 - build slab with adsorbate on the metal surface-> build_adsorbate_slab(metal,ads)
 - put constraints on the atoms before diffusion-> diffusion_constraints(atoms)
 - find forces on the clean-slab energy reference for metals-> clean_surface(metal)
@@ -24,7 +23,6 @@ from ase import Atoms
 from ase.build import add_adsorbate, fcc111
 from ase.constraints import FixAtoms,FixedPlane
 from ase.db import connect
-from ase.filters import FrechetCellFilter
 from ase.optimize import BFGS
 from ase.parallel import parprint
 
@@ -100,22 +98,6 @@ def build_slab(metal):
     if metal in s.INITIAL_MAGMOMS:
         atoms.set_initial_magnetic_moments([s.INITIAL_MAGMOMS[metal]] * len(atoms))
     return atoms
-
-# -------------------------------------------------------------------------------------------------------------
-# Function to optimise a structure
-# -------------------------------------------------------------------------------------------
-
-def optimise_structure(bulk_structure, fmax = 0.01):
-    """
-    Optimising a structure using the BFGS algorithm.
-    bulk_structure - bulk structure to be optimised
-    fmax - value of force to converge the optimisation
-    """
-    bulk_structure.calc = gpaw_calculator(bulk_structure.symbols[0], kpts= s.BULK_KPTS)
-    cell_filter = FrechetCellFilter(bulk_structure)
-    opt = BFGS(atoms = cell_filter)
-    opt.run(fmax= fmax)
-    return bulk_structure
 
 # -------------------------------------------------------------------------------------------------------------
 # Function to build slab with adsorbate on the metal surface
