@@ -1,0 +1,15 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Calculation outputs (large; recreated by re-running the scripts)
+results/
+logs/
+traj/
+*.gpw
+
+# Old notebook databases (kept locally only)
+legacy/*.db
+
+# Jupyter autosaves
+.ipynb_checkpoints/
