@@ -29,7 +29,7 @@ VALIDATION_ADS = ['C']
 # --------------------------------------------------------------------------
 # Numerical settings (cheap on purpose -- learning phase)
 # --------------------------------------------------------------------------
-ECUT = 350                                  # plane-wave cutoff, eV
+ECUT = 550                                  # plane-wave cutoff, eV
 SMEARING = 0.1                              # Fermi-Dirac width, eV
 SLAB_SIZE = (2, 2, 2)                       # 2x2 surface cell, 2 layers
 VACUUM = 10.0                               # Angstrom
@@ -41,6 +41,6 @@ ADS_SITE = 'fcc'
 FMAX = 0.01                                 # eV/Angstrom
 XC = 'PBE'
 
-BULK_KPTS = (4, 4, 4)
+BULK_KPTS = (8, 8, 8)
 EOS_POINTS = 7                              # number of volumes
 EOS_STRAIN = 0.02                           # fractional change in lattice constant
