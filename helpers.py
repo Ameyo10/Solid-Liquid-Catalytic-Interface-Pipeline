@@ -81,12 +81,15 @@ def gpaw_calculator(label, kpts = s.SLAB_KPTS, **kwargs):
 # -------------------------------------------------------------------------------------------------------------
 
 def lattice_constant(metal):
-    """Finding the lattice constant
-    TEMPORARY: reads legacy notebook values;switch to results/bulk/ once bulk_eos.py has run"""
+    """Finding the lattice constant"""
 
-    row = connect(s.METALS_DB).get(formula=metal)   
-
-    return row.cell[0,1] * 2
+    path = result_db_path('bulk', metal)
+    if not path.exists():
+        raise FileNotFoundError(f'{path} missing: run bulk_eos.py {metal}')
+    row = finished_row(connect(path), metal = metal, step = 'summary')
+    if row is None:
+        raise LookupError(f'no summary row in {path}: bulk_eos.py {metal} not finished')
+    return row.a_eos
 
 # -------------------------------------------------------------------------------------------------------------
 # Function to build slab of metals
@@ -215,14 +218,48 @@ def run_checkpoint(db, keys, compute):
     else:
         raise RuntimeError(f'row {keys} is already reserved')
 
-
 # -------------------------------------------------------------------------------------------------------------
-# Function to find the energy of one metal atom sitting inside a perfect bulk crystal
+# Function to find and read the energy of one metal atom sitting inside a perfect bulk crystal
 # -------------------------------------------------------------------------------------------------------------
 
 def bulk_reference(metal):
+    path = result_db_path('bulk', metal)
+    if not path.exists():
+        raise FileNotFoundError(f'{path} missing: run bulk_eos.py {metal}')
+    row = finished_row(connect(path), metal=metal, step='summary')
+    if row is None:
+        raise LookupError(f'no summary row in {path}: bulk_eos.py {metal} not finished')
+    return row.e0
+
+# -------------------------------------------------------------------------------------------------------------
+# Function to find and read the Energy (eV) of the clean (111) slab of metal, as computed by references.py.
+# -------------------------------------------------------------------------------------------
+
+def slab_energy(metal):
     '''
-    It returns the energy of one metal atom sitting 
-    inside the perfect bulk crystal, in eV per atom.
+    It reads the slab ref row.
     '''
-    raise NotImplementedError('bulk_reference: not written yet')
+    path = result_db_path('refs', 'slab', metal)
+    if not path.exists():
+        raise FileNotFoundError(f'{path} missing: run references.py slab {metal}')
+    row = finished_row(connect(path), ref = 'slab', metal = metal,
+                       a = lattice_constant(metal))
+    if row is None:
+        raise LookupError(f'no finished slab row in {path}: references.py slab {metal} not finished')
+    return row.energy
+
+# -------------------------------------------------------------------------------------------------------------
+# Function to find and read the Energy (eV) of the individual atom, as computed by references.py.
+# -------------------------------------------------------------------------------------------
+
+def atom_energy(symbol):
+    '''
+    It reads the atom ref row.
+    '''
+    path = result_db_path('refs', 'atom', symbol)
+    if not path.exists():
+        raise FileNotFoundError(f'{path} missing: run references.py atom {symbol}')
+    row = finished_row(connect(path), ref = 'atom', symbol = symbol)
+    if row is None:
+        raise LookupError(f'no finished atom row in {path}: references.py atom {symbol} not finished')
+    return row.energy

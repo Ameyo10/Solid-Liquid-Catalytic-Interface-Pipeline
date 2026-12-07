@@ -14,7 +14,6 @@ RESULTS_DIR = PROJECT_DIR / 'results'
 LOG_DIR = PROJECT_DIR / 'logs'
 TRAJ_DIR = PROJECT_DIR / 'traj'
 
-METALS_DB = PROJECT_DIR / 'legacy' / 'fcc_metals.db'
 ADS_REF_DB = PROJECT_DIR / 'legacy' / 'ads.db'
 
 
