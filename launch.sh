@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# Start bulk_eos.py for several metals side by side, 4 MPI processes each,
-# in the background (they keep running if you close the terminal).
+# Start the project's GPAW jobs in the background, NPROC MPI processes each,
+# at most PHYSICAL_CORES / NPROC at a time; the rest wait in a queue.
+# Everything keeps running if you close the terminal.
 #
 # Run from WSL, inside the project folder:
-#   bash launch.sh --dry-run          check the validation metals, no GPAW
-#   bash launch.sh                    run the validation metals (settings.VALIDATION_METALS)
-#   bash launch.sh Ni Pd              run the metals you name
+#   bash launch.sh bulk                 bulk_eos.py for settings.VALIDATION_METALS
+#   bash launch.sh bulk Ni Pd           bulk_eos.py for the metals you name
+#   bash launch.sh refs                 references.py: a clean slab for every
+#                                       VALIDATION_METALS, an atom for every VALIDATION_ADS
+#   bash launch.sh refs Cu Ni O         metals become slab references, adsorbates atom references
+#   bash launch.sh <task> --dry-run ... only check the jobs (no GPAW, nothing started)
 #
-# Output of each job goes to logs/bulk_eos_<metal>.out
-# (GPAW's own logs are logs/gpaw_<metal>_relax.txt, logs/gpaw_<metal>_eos_<i>.txt).
+# Every job is checked with --dry-run first; if one fails, nothing is started.
+# Output:  logs/<job>.out          e.g. logs/bulk_eos_Cu.out, logs/refs_slab_Cu.out
+#          logs/launch_<task>.out  when each job started and finished (exit code)
+# GPAW's own logs are logs/gpaw_<label>.txt.
 
 set -eo pipefail
 
@@ -16,32 +22,73 @@ cd "$(dirname "$0")"                     # work in the project folder, wherever 
 source "$HOME/gpaw-env/bin/activate"     # the venv that has GPAW
 
 NPROC=4             # MPI processes per job
-PHYSICAL_CORES=8    # this PC: 8 cores (16 threads); don't start more processes than cores
+PHYSICAL_CORES=8    # this PC: 8 cores (16 threads); don't run more processes than cores
+MAX_JOBS=$(( PHYSICAL_CORES / NPROC ))
 
+usage() {
+    sed -n '6,12p' "$0" | sed 's/^# \{0,1\}//' >&2
+}
+
+setting() {   # print a list from settings.py, space separated
+    python -c "import settings; print(*settings.$1)"
+}
+
+task="${1:-}"
+(( $# > 0 )) && shift
 dry_run=false
 if [[ "${1:-}" == "--dry-run" ]]; then
     dry_run=true
     shift
 fi
 
-# Metals: the ones given on the command line, else VALIDATION_METALS from settings.py
-if (( $# > 0 )); then
-    metals=("$@")
-else
-    read -r -a metals <<< "$(python -c 'import settings; print(*settings.VALIDATION_METALS)')"
-fi
-
-if $dry_run; then
-    for metal in "${metals[@]}"; do
-        python bulk_eos.py "$metal" --dry-run
+# Build the queue: each entry is "<log name>|<script and arguments>"
+queue=()
+add_job() {   # skip a job that is already queued: two copies would share one db
+    local job
+    for job in "${queue[@]}"; do
+        [[ "$job" == "$1" ]] && return 0
     done
-    exit 0
-fi
+    queue+=("$1")
+}
+case "$task" in
+    bulk)
+        if (( $# > 0 )); then metals=("$@"); else read -r -a metals <<< "$(setting VALIDATION_METALS)"; fi
+        for metal in "${metals[@]}"; do
+            add_job "bulk_eos_${metal}|bulk_eos.py ${metal}"
+        done
+        ;;
+    refs)
+        if (( $# > 0 )); then
+            names=("$@")
+        else
+            read -r -a names <<< "$(setting VALIDATION_METALS) $(setting VALIDATION_ADS)"
+        fi
+        all_metals=" $(setting FCC_METALS) "
+        for name in "${names[@]}"; do
+            if [[ "$all_metals" == *" $name "* ]]; then
+                add_job "refs_slab_${name}|references.py slab ${name}"
+            else
+                add_job "refs_atom_${name}|references.py atom ${name}"
+            fi
+        done
+        ;;
+    *)
+        usage
+        exit 1
+        ;;
+esac
 
-if (( ${#metals[@]} * NPROC > PHYSICAL_CORES )); then
-    echo "Refusing: ${#metals[@]} jobs x $NPROC processes > $PHYSICAL_CORES cores." >&2
-    echo "Start at most $(( PHYSICAL_CORES / NPROC )) metals at a time." >&2
-    exit 1
+# Check every job first: wrong names, missing bulk results etc. show up here,
+# not hours later in a log file.
+for job in "${queue[@]}"; do
+    read -r -a cmd <<< "${job#*|}"
+    if ! python "${cmd[@]}" --dry-run; then
+        echo "Dry run failed for: ${cmd[*]}  -- nothing started." >&2
+        exit 1
+    fi
+done
+if $dry_run; then
+    exit 0
 fi
 
 # One thread per MPI process; otherwise the maths libraries start extra threads
@@ -49,9 +96,39 @@ fi
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 mkdir -p logs
-for metal in "${metals[@]}"; do
-    out="logs/bulk_eos_${metal}.out"
-    nohup mpiexec -n "$NPROC" gpaw python -- bulk_eos.py "$metal" > "$out" 2>&1 &
-    echo "started $metal  (PID $!)  ->  $out"
+queue_log="logs/launch_${task}.out"
+
+# The queue runs in a background subshell that ignores the terminal's hang-up
+# signal (like nohup); the jobs it starts inherit that.
+(
+    trap '' HUP
+    declare -A label_of=()      # PID -> log name of each running job
+
+    finish_one() {              # wait for any one job to end, report it
+        local pid='' status=0
+        wait -n -p pid || status=$?
+        echo "$(date '+%F %T')  finished ${label_of[$pid]}  (exit $status)"
+        unset "label_of[$pid]"
+    }
+
+    for job in "${queue[@]}"; do
+        while (( ${#label_of[@]} >= MAX_JOBS )); do
+            finish_one
+        done
+        label="${job%%|*}"
+        read -r -a cmd <<< "${job#*|}"
+        mpiexec -n "$NPROC" gpaw python -- "${cmd[@]}" > "logs/${label}.out" 2>&1 &
+        label_of[$!]="$label"
+        echo "$(date '+%F %T')  started  ${label}  (PID $!)  ->  logs/${label}.out"
+    done
+    while (( ${#label_of[@]} > 0 )); do
+        finish_one
+    done
+    echo "$(date '+%F %T')  all done"
+) > "$queue_log" 2>&1 &
+
+echo "Queued ${#queue[@]} job(s), at most $MAX_JOBS at a time:"
+for job in "${queue[@]}"; do
+    echo "  ${job#*|}   ->  logs/${job%%|*}.out"
 done
-echo "Follow one with:  tail -f logs/bulk_eos_<metal>.out"
+echo "Progress:  tail -f $queue_log"
