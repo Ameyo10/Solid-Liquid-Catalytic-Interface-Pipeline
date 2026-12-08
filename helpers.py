@@ -106,10 +106,10 @@ def build_slab(metal):
 # Function to build slab with adsorbate on the metal surface
 # -------------------------------------------------------------------------------------------------------------
 
-def build_adsorbate_slab(metal, ads):
-    """Slab + adsorbate on the chosen site; all metal atoms frozen."""
+def build_adsorbate_slab(metal, ads, site):
+    """Slab + adsorbate on the specified site; all metal atoms frozen."""
     atoms = build_slab(metal)
-    add_adsorbate(atoms, ads, height=s.ADS_HEIGHT, position=s.ADS_SITE)
+    add_adsorbate(atoms, ads, height = s.ADS_HEIGHT, position = site)
     atoms.constraints = [FixAtoms(indices=range(len(atoms) - 1))]
     return atoms
 
@@ -150,11 +150,11 @@ def isolated_atom(symbol):
 # Function to optimise the adsorbate above the surface of the metal
 # -------------------------------------------------------------------------------------------------------------
 
-def optimise_adsorbate(metal, ads, fmax=s.FMAX):
-    atoms = build_adsorbate_slab(metal, ads)
-    atoms.calc = gpaw_calculator(f'{metal}_{ads}_ads')
+def optimise_adsorbate(metal, ads, site, fmax=s.FMAX):
+    atoms = build_adsorbate_slab(metal, ads, site)
+    atoms.calc = gpaw_calculator(f'{metal}_{ads}_{site}_ads')
     s.TRAJ_DIR.mkdir(parents=True, exist_ok=True)
-    BFGS(atoms, trajectory=str(s.TRAJ_DIR / f'ads_{metal}_{ads}.traj')).run(fmax=fmax)
+    BFGS(atoms, trajectory=str(s.TRAJ_DIR / f'ads_{metal}_{ads}_{site}.traj')).run(fmax=fmax)
     return atoms
 
 # -------------------------------------------------------------------------------------------------------------

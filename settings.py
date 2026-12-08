@@ -37,10 +37,14 @@ SLAB_KPTS = {'size': (4, 4, 1), 'gamma': True}
 ATOM_BOX = 12.0                             # isolated-atom box, Angstrom
 INITIAL_MAGMOMS = {'Ni': 0.6}               # metals that need spin polarisation
 ADS_HEIGHT = 1.0
-ADS_SITE = 'fcc'
+ADS_SITES = ['fcc', 'hcp']
 FMAX = 0.01                                 # eV/Angstrom
 XC = 'PBE'
 
 BULK_KPTS = (8, 8, 8)
 EOS_POINTS = 7                              # number of volumes
 EOS_STRAIN = 0.02                           # fractional change in lattice constant
+
+SCAN_POINTS = 15
+NEB_IMAGES = 5
+NEB_FMAX = 0.05
