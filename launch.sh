@@ -9,10 +9,15 @@
 #   bash launch.sh refs                 references.py: a clean slab for every
 #                                       VALIDATION_METALS, an atom for every VALIDATION_ADS
 #   bash launch.sh refs Cu Ni O         metals become slab references, adsorbates atom references
+#   bash launch.sh ads                  adsorption.py: every VALIDATION_METALS x VALIDATION_ADS
+#                                       pair, on every site in ADS_SITES
+#   bash launch.sh ads Cu Ni O hcp      any mix of metals, adsorbates and sites; a group left
+#                                       out falls back to the validation lists / all sites
 #   bash launch.sh <task> --dry-run ... only check the jobs (no GPAW, nothing started)
 #
 # Every job is checked with --dry-run first; if one fails, nothing is started.
-# Output:  logs/<job>.out          e.g. logs/bulk_eos_Cu.out, logs/refs_slab_Cu.out
+# Output:  logs/<job>.out          e.g. logs/bulk_eos_Cu.out, logs/refs_slab_Cu.out,
+#                                  logs/ads_Cu_C_fcc.out
 #          logs/launch_<task>.out  when each job started and finished (exit code)
 # GPAW's own logs are logs/gpaw_<label>.txt.
 
@@ -26,7 +31,7 @@ PHYSICAL_CORES=8    # this PC: 8 cores (16 threads); don't run more processes th
 MAX_JOBS=$(( PHYSICAL_CORES / NPROC ))
 
 usage() {
-    sed -n '6,12p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '6,16p' "$0" | sed 's/^# \{0,1\}//' >&2
 }
 
 setting() {   # print a list from settings.py, space separated
@@ -35,11 +40,12 @@ setting() {   # print a list from settings.py, space separated
 
 task="${1:-}"
 (( $# > 0 )) && shift
-dry_run=false
-if [[ "${1:-}" == "--dry-run" ]]; then
-    dry_run=true
-    shift
-fi
+dry_run=false              # --dry-run may come anywhere after the task
+names=()
+for arg in "$@"; do
+    if [[ "$arg" == "--dry-run" ]]; then dry_run=true; else names+=("$arg"); fi
+done
+set -- "${names[@]}"
 
 # Build the queue: each entry is "<log name>|<script and arguments>"
 queue=()
@@ -70,6 +76,29 @@ case "$task" in
             else
                 add_job "refs_atom_${name}|references.py atom ${name}"
             fi
+        done
+        ;;
+    ads)
+        # Sort the names into metals, sites and adsorbates (anything else is
+        # treated as an adsorbate, so a typo fails in the dry run).
+        all_metals=" $(setting FCC_METALS) "
+        all_sites=" $(setting ADS_SITES) "
+        metals=(); adsorbates=(); sites=()
+        for name in "$@"; do
+            if [[ "$all_metals" == *" $name "* ]]; then metals+=("$name")
+            elif [[ "$all_sites" == *" $name "* ]]; then sites+=("$name")
+            else adsorbates+=("$name")
+            fi
+        done
+        (( ${#metals[@]} > 0 ))     || read -r -a metals     <<< "$(setting VALIDATION_METALS)"
+        (( ${#adsorbates[@]} > 0 )) || read -r -a adsorbates <<< "$(setting VALIDATION_ADS)"
+        (( ${#sites[@]} > 0 ))      || read -r -a sites      <<< "$(setting ADS_SITES)"
+        for metal in "${metals[@]}"; do
+            for ads in "${adsorbates[@]}"; do
+                for site in "${sites[@]}"; do
+                    add_job "ads_${metal}_${ads}_${site}|adsorption.py ${metal} ${ads} --site ${site}"
+                done
+            done
         done
         ;;
     *)
