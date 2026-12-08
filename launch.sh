@@ -13,11 +13,14 @@
 #                                       pair, on every site in ADS_SITES
 #   bash launch.sh ads Cu Ni O hcp      any mix of metals, adsorbates and sites; a group left
 #                                       out falls back to the validation lists / all sites
+#   bash launch.sh scan                 diffusion_scan.py: every VALIDATION_METALS x
+#                                       VALIDATION_ADS pair (needs the fcc adsorption result)
+#   bash launch.sh scan Cu Ni O         any mix of metals and adsorbates, as for ads
 #   bash launch.sh <task> --dry-run ... only check the jobs (no GPAW, nothing started)
 #
 # Every job is checked with --dry-run first; if one fails, nothing is started.
 # Output:  logs/<job>.out          e.g. logs/bulk_eos_Cu.out, logs/refs_slab_Cu.out,
-#                                  logs/ads_Cu_C_fcc.out
+#                                  logs/ads_Cu_C_fcc.out, logs/scan_Cu_C.out
 #          logs/launch_<task>.out  when each job started and finished (exit code)
 # GPAW's own logs are logs/gpaw_<label>.txt.
 
@@ -31,7 +34,7 @@ PHYSICAL_CORES=8    # this PC: 8 cores (16 threads); don't run more processes th
 MAX_JOBS=$(( PHYSICAL_CORES / NPROC ))
 
 usage() {
-    sed -n '6,16p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '6,19p' "$0" | sed 's/^# \{0,1\}//' >&2
 }
 
 setting() {   # print a list from settings.py, space separated
@@ -98,6 +101,23 @@ case "$task" in
                 for site in "${sites[@]}"; do
                     add_job "ads_${metal}_${ads}_${site}|adsorption.py ${metal} ${ads} --site ${site}"
                 done
+            done
+        done
+        ;;
+    scan)
+        # Same sorting as ads, without sites: the scan always starts at fcc.
+        all_metals=" $(setting FCC_METALS) "
+        metals=(); adsorbates=()
+        for name in "$@"; do
+            if [[ "$all_metals" == *" $name "* ]]; then metals+=("$name")
+            else adsorbates+=("$name")
+            fi
+        done
+        (( ${#metals[@]} > 0 ))     || read -r -a metals     <<< "$(setting VALIDATION_METALS)"
+        (( ${#adsorbates[@]} > 0 )) || read -r -a adsorbates <<< "$(setting VALIDATION_ADS)"
+        for metal in "${metals[@]}"; do
+            for ads in "${adsorbates[@]}"; do
+                add_job "scan_${metal}_${ads}|diffusion_scan.py ${metal} ${ads}"
             done
         done
         ;;
