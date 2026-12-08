@@ -63,7 +63,8 @@ def scan_point(prev, metal, ads, i, x):
 
     atoms = prev.copy()
     atoms[-1].x = x
-    atoms.calc = h.gpaw_calculator(f'{metal}_{ads}_dif_scan_{i}')
+    atoms.calc = h.gpaw_calculator(f'{metal}_{ads}_dif_scan_{i}', 
+                                   symmetry={'point_group': False})
     s.TRAJ_DIR.mkdir(parents=True, exist_ok=True)
     BFGS(atoms, trajectory= str(s.TRAJ_DIR / f'dos_scan_{metal}_{ads}_{i:02d}.traj')).run(fmax=s.FMAX)
     return (atoms, {'x': x})
