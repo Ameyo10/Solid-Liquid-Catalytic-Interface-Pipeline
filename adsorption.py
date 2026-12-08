@@ -45,6 +45,9 @@ def load_references(kind, name):
         parprint(f'The potential energy of the adsorbate atom of {name} is {ads_ev}eV')
         return ads_ev
 
+    else:
+        raise ValueError(kind)
+
 # -------------------------------------------------------------------------------------------------------------
 # Function to relax adsorption sites
 # -------------------------------------------------------------------------------------------------------------
@@ -109,8 +112,8 @@ def main():
     else:
         E_ads = adsorption_energy(metal= args.metal, ads= args.ads, site= args.site)
         parprint(f'''The adsorption energy of {args.ads} adsorbate 
-        on the {args.metal} metal surface on the {args.site} site
-        is {E_ads} eV''')
+        on the {args.metal} metal surface on the {args.site} site, with 
+        starting height of adsorbate: {s.ADS_HEIGHT} is {E_ads} eV''')
 
 if __name__=='__main__':
     main()
