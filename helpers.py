@@ -125,6 +125,15 @@ def diffusion_constraints(atoms):
     return atoms
 
 # -------------------------------------------------------------------------------------------------------------
+# Function to put constraints on the slab before diffusion, keeping the adsorbate and top layer fixed
+# -------------------------------------------------------------------------------------------------------------
+
+def slab_constraints(atoms):
+    """Bottom layer fixed only; adsorbate and top layer free (endpoints and NEB)."""
+    atoms.set_constraint(FixAtoms(mask=[a.tag > 1 for a in atoms]))
+    return atoms
+
+# -------------------------------------------------------------------------------------------------------------
 # Function to compute the clean-slab energy reference of metal
 # -------------------------------------------------------------------------------------------------------------
 
@@ -154,7 +163,7 @@ def optimise_adsorbate(metal, ads, site, fmax=s.FMAX):
     atoms = build_adsorbate_slab(metal, ads, site)
     atoms.calc = gpaw_calculator(f'{metal}_{ads}_{site}_ads')
     s.TRAJ_DIR.mkdir(parents=True, exist_ok=True)
-    BFGS(atoms, trajectory=str(s.TRAJ_DIR / f'ads_{metal}_{ads}_{site}.traj')).run(fmax=fmax)
+    BFGS(atoms, trajectory=str(s.TRAJ_DIR / f'ads_{metal}_{ads}_{site}.traj')).run(fmax=fmax, steps= s.OPT_STEPS)
     return atoms
 
 # -------------------------------------------------------------------------------------------------------------

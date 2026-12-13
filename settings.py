@@ -38,13 +38,16 @@ ATOM_BOX = 12.0                             # isolated-atom box, Angstrom
 INITIAL_MAGMOMS = {'Ni': 0.6}               # metals that need spin polarisation
 ADS_HEIGHT = 1.0
 ADS_SITES = ['fcc', 'hcp']
-FMAX = 0.01                                 # eV/Angstrom
+FAST = True
+FMAX = 0.05 if FAST else 0.01                                 # eV/Angstrom
+OPT_STEPS = 200
 XC = 'PBE'
 
 BULK_KPTS = (8, 8, 8)
 EOS_POINTS = 7                              # number of volumes
 EOS_STRAIN = 0.02                           # fractional change in lattice constant
 
-SCAN_POINTS = 15
-NEB_IMAGES = 5
-NEB_FMAX = 0.05
+SCAN_POINTS = 5 if FAST else 15
+NEB_IMAGES      = 3 if FAST else 5      # interior images (beads), endpoints not counted
+NEB_FMAX        = 0.1 if FAST else 0.05 # stage 2, climbing image
+NEB_FMAX_ROUGH  = 0.3                   # stage 1, plain band
