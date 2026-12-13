@@ -16,11 +16,14 @@
 #   bash launch.sh scan                 diffusion_scan.py: every VALIDATION_METALS x
 #                                       VALIDATION_ADS pair (needs the fcc adsorption result)
 #   bash launch.sh scan Cu Ni O         any mix of metals and adsorbates, as for ads
+#   bash launch.sh neb                  diffusion_neb.py: every VALIDATION_METALS x VALIDATION_ADS
+#                                       pair (needs the finished scan); ONE job at a time (memory)
+#   bash launch.sh neb Cu C             any mix of metals and adsorbates, as for scan
 #   bash launch.sh <task> --dry-run ... only check the jobs (no GPAW, nothing started)
 #
 # Every job is checked with --dry-run first; if one fails, nothing is started.
 # Output:  logs/<job>.out          e.g. logs/bulk_eos_Cu.out, logs/refs_slab_Cu.out,
-#                                  logs/ads_Cu_C_fcc.out, logs/scan_Cu_C.out
+#                                  logs/ads_Cu_C_fcc.out, logs/scan_Cu_C.out, logs/neb_Cu_C.out
 #          logs/launch_<task>.out  when each job started and finished (exit code)
 # GPAW's own logs are logs/gpaw_<label>.txt.
 
@@ -34,7 +37,7 @@ PHYSICAL_CORES=8    # this PC: 8 cores (16 threads); don't run more processes th
 MAX_JOBS=$(( PHYSICAL_CORES / NPROC ))
 
 usage() {
-    sed -n '6,19p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '6,22p' "$0" | sed 's/^# \{0,1\}//' >&2
 }
 
 setting() {   # print a list from settings.py, space separated
@@ -104,8 +107,9 @@ case "$task" in
             done
         done
         ;;
-    scan)
-        # Same sorting as ads, without sites: the scan always starts at fcc.
+    scan|neb)
+        # Same sorting as ads, without sites: the scan always starts at fcc,
+        # and the NEB takes its endpoints from the finished scan.
         all_metals=" $(setting FCC_METALS) "
         metals=(); adsorbates=()
         for name in "$@"; do
@@ -117,9 +121,16 @@ case "$task" in
         (( ${#adsorbates[@]} > 0 )) || read -r -a adsorbates <<< "$(setting VALIDATION_ADS)"
         for metal in "${metals[@]}"; do
             for ads in "${adsorbates[@]}"; do
-                add_job "scan_${metal}_${ads}|diffusion_scan.py ${metal} ${ads}"
+                if [[ "$task" == scan ]]; then
+                    add_job "scan_${metal}_${ads}|diffusion_scan.py ${metal} ${ads}"
+                else
+                    add_job "neb_${metal}_${ads}|diffusion_neb.py ${metal} ${ads}"
+                fi
             done
         done
+        # Every NEB image holds its own GPAW calculator in memory: two NEBs
+        # side by side would not fit in WSL's RAM, so run them one after the other.
+        [[ "$task" == neb ]] && MAX_JOBS=1
         ;;
     *)
         usage
