@@ -128,9 +128,11 @@ def diffusion_constraints(atoms):
 # Function to put constraints on the slab before diffusion, keeping the adsorbate and top layer fixed
 # -------------------------------------------------------------------------------------------------------------
 
-def slab_constraints(atoms):
+def slab_constraints(atoms, bottom_fixed = False):
     """Bottom layer fixed only; adsorbate and top layer free (endpoints and NEB)."""
     atoms.set_constraint(FixAtoms(mask=[a.tag > 1 for a in atoms]))
+    if bottom_fixed:
+        atoms.set_constraint(FixAtoms(mask= atoms.get_tags() == atoms.get_tags().max()))
     return atoms
 
 # -------------------------------------------------------------------------------------------------------------

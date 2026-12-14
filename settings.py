@@ -51,3 +51,4 @@ SCAN_POINTS = 5 if FAST else 15
 NEB_IMAGES      = 3 if FAST else 5      # interior images (beads), endpoints not counted
 NEB_FMAX        = 0.1 if FAST else 0.05 # stage 2, climbing image
 NEB_FMAX_ROUGH  = 0.3                   # stage 1, plain band
+VACANCY_SLAB_SIZE = (2, 2, 3) if FAST else (3, 3, 4)
