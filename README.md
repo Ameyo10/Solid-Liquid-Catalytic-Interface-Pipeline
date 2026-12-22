@@ -44,4 +44,4 @@ Run the stages in this order. Add `--dry-run` to check the jobs without starting
 
 ## Known issues
 
-- The C/Al(111) diffusion scan does not close: its first and last points are both fcc sites but differ by about 0.65 eV. The Al scan and the NEB built on it are not reliable until this is resolved.
+- On Al(111), C moves below the surface during the diffusion scan, so the last point is a subsurface site about 0.65 eV lower than the starting fcc site. The Al scan is therefore not a surface diffusion barrier. The Al NEB instead follows the surface → subsurface path (barrier about 0.03 eV with coarse settings: 2-layer slab, 3 images).
