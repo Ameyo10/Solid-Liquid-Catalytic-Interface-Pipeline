@@ -16,7 +16,7 @@ import settings as s #noqa: E402
 import helpers as h #noqa: E402
 
 def parse_args():
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     sub = p.add_subparsers(dest='kind', required=True)   # replaces 'kind'
 
     slab = sub.add_parser('slab', help='clean-slab reference')

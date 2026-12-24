@@ -22,7 +22,7 @@ import settings as s #noqa: E402
 import helpers as h #noqa: E402
 
 def parse_args():
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     p.add_argument('metal', choices= s.FCC_METALS)
     p.add_argument('--dry-run', action='store_true',
                    help= 'build and describe the structure, no GPAW')
