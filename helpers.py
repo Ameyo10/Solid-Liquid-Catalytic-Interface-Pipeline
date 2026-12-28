@@ -165,7 +165,9 @@ def optimise_adsorbate(metal, ads, site, fmax=s.FMAX):
     atoms = build_adsorbate_slab(metal, ads, site)
     atoms.calc = gpaw_calculator(f'{metal}_{ads}_{site}_ads')
     s.TRAJ_DIR.mkdir(parents=True, exist_ok=True)
-    BFGS(atoms, trajectory=str(s.TRAJ_DIR / f'ads_{metal}_{ads}_{site}.traj')).run(fmax=fmax, steps= s.OPT_STEPS)
+    BFGS(atoms, 
+         trajectory=str(s.TRAJ_DIR / f'ads_{metal}_{ads}_{site}.traj')).run(
+             fmax=fmax, steps= s.OPT_STEPS)
     return atoms
 
 # -------------------------------------------------------------------------------------------------------------
