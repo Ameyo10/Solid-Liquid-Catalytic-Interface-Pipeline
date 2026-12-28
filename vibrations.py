@@ -15,6 +15,7 @@ from ase.vibrations import Vibrations
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import settings as s #noqa: E402
 import helpers as h #noqa: E402
+from minima_hopping import describe #noqa: E402
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[1])
@@ -173,6 +174,12 @@ def main():
     
     relaxed_atoms , _ = tighten(vib_db, atoms, metal= args.metal, 
                                              site= args.site)
+
+    final_site = describe(relaxed_atoms)['site']
+    if final_site != args.site:
+        parprint(f'WARNING: CO moved from {args.site} to {final_site}; '
+                 'no vibrations calculated.')
+        return
 
     frequencies, zpe = run_vibrations(atoms=relaxed_atoms, 
                                       metal=args.metal,
