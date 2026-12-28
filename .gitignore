@@ -13,3 +13,6 @@ legacy/*.db
 
 # Jupyter autosaves
 .ipynb_checkpoints/
+
+# Personal scratch notebook (kept locally only)
+analysis.ipynb
