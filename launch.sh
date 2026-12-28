@@ -21,12 +21,17 @@
 #   bash launch.sh neb Cu C             any mix of metals and adsorbates, as for scan
 #   bash launch.sh vac                  vacancy.py for settings.VALIDATION_METALS (needs bulk)
 #   bash launch.sh vac Ni Pd            vacancy.py for the metals you name
+#   bash launch.sh hop                  minima_hopping.py (CO) for settings.VALIDATION_METALS (needs bulk)
+#   bash launch.sh hop Ni Pd            minima_hopping.py for the metals you name
+#   bash launch.sh vib                  vibrations.py (CO) for settings.VALIDATION_METALS, on every site
+#                                       that minima hopping found (needs hop)
+#   bash launch.sh vib Cu hcp top       any mix of metals and sites, as for ads
 #   bash launch.sh <task> --dry-run ... only check the jobs (no GPAW, nothing started)
 #
 # Every job is checked with --dry-run first; if one fails, nothing is started.
 # Output:  logs/<job>.out          e.g. logs/bulk_eos_Cu.out, logs/refs_slab_Cu.out,
 #                                  logs/ads_Cu_C_fcc.out, logs/scan_Cu_C.out, logs/neb_Cu_C.out,
-#                                  logs/vac_Cu.out
+#                                  logs/vac_Cu.out, logs/hop_Cu.out, logs/vib_Cu_hcp.out
 #          logs/launch_<task>.out  when each job started and finished (exit code)
 # GPAW's own logs are logs/gpaw_<label>.txt.
 
@@ -40,11 +45,23 @@ PHYSICAL_CORES=8    # this PC: 8 cores (16 threads); don't run more processes th
 MAX_JOBS=$(( PHYSICAL_CORES / NPROC ))
 
 usage() {
-    sed -n '6,24p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '6,29p' "$0" | sed 's/^# \{0,1\}//' >&2
 }
 
 setting() {   # print a list from settings.py, space separated
     python -c "import settings; print(*settings.$1)"
+}
+
+found_sites() {   # print the CO sites saved by minima_hopping.py for metal $1 (nothing if none)
+    python - "$1" <<'PY'
+import sys
+from ase.db import connect
+import helpers as h
+path = h.result_db_path('minhop', sys.argv[1])
+if path.exists():
+    rows = connect(path).select(step='minimum', metal=sys.argv[1])
+    print(*dict.fromkeys(row.site for row in rows))
+PY
 }
 
 task="${1:-}"
@@ -139,6 +156,34 @@ case "$task" in
         if (( $# > 0 )); then metals=("$@"); else read -r -a metals <<< "$(setting VALIDATION_METALS)"; fi
         for metal in "${metals[@]}"; do
             add_job "vac_${metal}|vacancy.py ${metal}"
+        done
+        ;;
+    hop)
+        if (( $# > 0 )); then metals=("$@"); else read -r -a metals <<< "$(setting VALIDATION_METALS)"; fi
+        for metal in "${metals[@]}"; do
+            add_job "hop_${metal}|minima_hopping.py ${metal}"
+        done
+        ;;
+    vib)
+        # Sort the names into sites and metals (anything else is treated as a
+        # metal, so a typo fails in the dry run).
+        all_sites=" $(setting VIB_SITES) "
+        metals=(); sites=()
+        for name in "$@"; do
+            if [[ "$all_sites" == *" $name "* ]]; then sites+=("$name")
+            else metals+=("$name")
+            fi
+        done
+        (( ${#metals[@]} > 0 )) || read -r -a metals <<< "$(setting VALIDATION_METALS)"
+        for metal in "${metals[@]}"; do
+            metal_sites=("${sites[@]}")
+            # No site named: use the ones minima hopping found. If there are none,
+            # queue 'top' so the dry run stops with the reason.
+            (( ${#metal_sites[@]} > 0 )) || read -r -a metal_sites <<< "$(found_sites "$metal")"
+            (( ${#metal_sites[@]} > 0 )) || metal_sites=(top)
+            for site in "${metal_sites[@]}"; do
+                add_job "vib_${metal}_${site}|vibrations.py ${metal} --site ${site}"
+            done
         done
         ;;
     *)

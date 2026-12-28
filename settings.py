@@ -52,3 +52,20 @@ NEB_IMAGES      = 3 if FAST else 5      # interior images (beads), endpoints not
 NEB_FMAX        = 0.1 if FAST else 0.05 # stage 2, climbing image
 NEB_FMAX_ROUGH  = 0.3                   # stage 1, plain band
 VACANCY_SLAB_SIZE = (2, 2, 3) if FAST else (3, 3, 4)
+
+MIN_HOP_T0 = 1000                           # in Kelvin
+MIN_HOP_FMAX = 0.05                         # maximum force difference for the run to converge (in eV)
+MIN_HOP_E_DIFF0 = 1.0                       # initial acceptance window (in eV)
+MIN_HOP_MIN = 2.0                           # MD stop criterion
+BOND_LIMIT = 1.4                            # in angstrom
+BOND_MAX_HEIGHT = 3.0                       # in angstrom
+K_BOND = 10
+K_PLANE = 5
+MIN_HOP_TOTAL_STEPS = 5 if FAST else 10   
+SEED = 72  
+
+VIB_FMAX = 0.01
+VIB_DELTA = 0.01
+VIB_SITES = ['top', 'bridge', 'hcp', 'fcc']
+VIB_NFREE = 2
+VIB_METHOD = 'frederiksen'
