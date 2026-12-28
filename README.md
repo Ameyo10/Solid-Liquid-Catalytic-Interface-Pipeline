@@ -15,7 +15,7 @@ A DFT workflow built with [ASE](https://ase-lib.org) and [GPAW](https://gpaw.rea
 | Climbing-image NEB with IDPP interpolation | `diffusion_neb.py` | Working, coarse (3 images) |
 | Subsurface vacancy formation energy (bare metal) | `vacancy.py` | Working (Al, Cu), coarse |
 | Minima hopping for CO, with bond-preserving springs | `minima_hopping.py` | Working (Al, Cu), short search |
-| Vibrational analysis of the CO minima | `vibrations.py` | Working (Al top, Cu hcp); Cu top in progress, bridge see known issues |
+| Vibrational analysis of the CO minima | `vibrations.py` | Working (Al top, Cu hcp and top), coarse; Cu bridge see known issues |
 | Band structure and DOS | `bands_dos.py` | Planned |
 | TIP3P water layer with Langevin MD | `water_md.py` | Planned |
 
@@ -56,14 +56,16 @@ Test values from the coarse settings. Energies are relative to the most stable s
 |---|---|---|---|---|---|---|
 | Cu(111) | hcp | 0.000 | 1.179 | 1829 | 0.177 | 0 |
 | Cu(111) | bridge | 0.073 | 1.172 | not a stable minimum | – | – |
-| Cu(111) | top | 0.243 | 1.154 | running | running | running |
+| Cu(111) | top | 0.243 | 1.154 | 2019 | 0.183 | 0 |
 | Al(111) | top | 0.000 | 1.156 | 1973 | 0.176 | 0 |
+
+For CO on top of Cu(111), the experimental C–O stretch is about 2070–2080 cm⁻¹, so the calculated value is roughly 3% too low. The stretch falls and the bond lengthens from top to hcp, where C has more metal neighbours.
 
 ## Known issues
 
 - On Al(111), C moves below the surface during the diffusion scan, so the last point is a subsurface site about 0.65 eV lower than the starting fcc site. The Al scan is therefore not a surface diffusion barrier. The Al NEB instead follows the surface → subsurface path (barrier about 0.03 eV with coarse settings: 2-layer slab, 3 images).
 - The subsurface vacancy energies (Al 0.87 eV, Cu 0.54 eV) are test values. In the 2×2 cell one atom in four of the subsurface layer is missing, and the slab has only 3 layers. They still need convergence tests with cell size, slab thickness and k-points, so the Al/Cu ordering should not be interpreted yet.
 - The minima hopping searches are short. On Al(111) every hop returned to the top site, and on Cu(111) no fcc minimum was found, so other sites are untested rather than ruled out.
-- The Cu(111) bridge site was accepted by minima hopping at a force limit of 0.05 eV/Å, but in the tighter relaxation (0.01 eV/Å) CO slides off the bridge towards the hcp hollow. The bridge energy above is the minima hopping value and does not belong to a true minimum.
+- The Cu(111) bridge site was accepted by minima hopping at a force limit of 0.05 eV/Å, but in the tighter relaxation (0.01 eV/Å) CO slid off the bridge towards the hcp hollow. That run was stopped before it converged. The bridge energy above is the minima hopping value and does not belong to a true minimum.
 - PBE places CO in the hollow site on Cu(111), while experiments find it on top. This is a known error of PBE for CO on metals, so the calculated site order should not be read as a prediction.
-- On Al(111) the two softest CO modes are only 17 and 29 cm⁻¹. Modes this soft are sensitive to numerical noise and need tighter settings.
+- At the top sites the two softest CO modes are only 17 and 29 cm⁻¹ on Al(111), and 17 and 28 cm⁻¹ on Cu(111). Modes this soft are sensitive to numerical noise, so the absence of imaginary modes there needs confirming with tighter settings.
