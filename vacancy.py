@@ -111,12 +111,12 @@ def reference(metal, size = s.VACANCY_SLAB_SIZE):
 
     clean_slab = build_vacancy_slab(
         metal= metal,
-        size= s.VACANCY_SLAB_SIZE,
+        size= size,
         vacancy= False
     )
     defect_slab = build_vacancy_slab(
         metal = metal,
-        size = s.VACANCY_SLAB_SIZE,
+        size = size,
         vacancy= True
     )
 
