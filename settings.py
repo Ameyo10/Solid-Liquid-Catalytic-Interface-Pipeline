@@ -95,12 +95,25 @@ WATER_FIRST_LAYER = 4.0                     # O atoms below this height are the 
 WATER_BIN = 0.25                            # slice thickness of the density profile, Angstrom
 MD_TEMP = 300                               # Kelvin
 MD_TIMESTEP = 2                             # fs
-MD_FRICTION = 0.01                          # thermostat strength, 1/fs
-MD_EQUIL_STEPS = 2500                       # 5 ps, not used for the results
-MD_PROD_STEPS = 5000 if FAST else 50000     # 10 ps or 100 ps
+MD_FRICTION = 0.002                         # thermostat strength, 1/fs
+MD_EQUIL_STEPS = 10000                      # 20 ps, not used for the results
+MD_PROD_STEPS = 50000                       # 100 ps
 MD_RECORD = 10                              # record a frame every this many steps
 # Lennard-Jones r0 (Angstrom) and strength (kcal/mol) of the metals,
 # Heinz et al., J. Phys. Chem. C 112, 17281 (2008), 12-6 form
 METAL_LJ = {'Al': (2.925, 4.02), 'Ni': (2.552, 5.65), 'Cu': (2.616, 4.72),
             'Pd': (2.819, 6.15), 'Ag': (2.955, 4.56), 'Pt': (2.845, 7.80),
             'Au': (2.951, 5.29)}
+
+# Post-processing of the water MD (md_analysis.py)
+MDA_BLOCKS = 5                              # blocks for the error of every average
+MDA_RDF_BIN = 0.1                           # width of the distance bins of g(r), Angstrom
+MDA_RDF_SLAB = 0.5                          # strict g(r): centres this close to the middle of the film, Angstrom
+MDA_COS_BINS = 20                           # bins for cos(theta) between -1 and 1
+MDA_MSD_START = 2.0                         # the MSD fit starts here, after the fast first motion, ps
+
+# Animations (animations.py)
+ANIM_FRAMES = 200                           # at most this many frames; longer runs skip frames
+ANIM_FPS = 20                               # frames per second of the MP4 (the GIF has half)
+ANIM_GIF_WIDTH = 800                        # pixels
+ANIM_VIB_AMPLITUDE = 0.35                   # largest swing shown for a vibration, Angstrom (exaggerated)
