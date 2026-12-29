@@ -13,6 +13,7 @@ PROJECT_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = PROJECT_DIR / 'results'
 LOG_DIR = PROJECT_DIR / 'logs'
 TRAJ_DIR = PROJECT_DIR / 'traj'
+FIG_DIR = PROJECT_DIR / 'figures'            # plots, tracked by git
 
 ADS_REF_DB = PROJECT_DIR / 'legacy' / 'ads.db'
 
@@ -69,3 +70,37 @@ VIB_DELTA = 0.01
 VIB_SITES = ['top', 'bridge', 'hcp', 'fcc']
 VIB_NFREE = 2
 VIB_METHOD = 'frederiksen'
+
+# Band structure and DOS (bands_dos.py). 'bulk' = 1-atom crystal, 'surface' = clean slab
+BAND_PATH = 'GXWKGL'                        # route through the Brillouin zone (G = Gamma)
+BAND_POINTS = 60                            # k-points along the route
+DOS_KPTS = {'bulk': (24, 24, 24), 'surface': (8, 8, 1)}
+DOS_NBANDS = {'bulk': 16, 'surface': 12}    # bands per atom
+DOS_CONV_BANDS = {'bulk': 12, 'surface': 10}    # bands per atom that must be accurate
+DOS_WIDTH = 0.3                             # smoothing of the DOS, eV (0.1 only shows k-point noise)
+DOS_RANGE = (-15.0, 5.0)                    # energy window from the Fermi level, eV
+DOS_POINTS = 2001                           # energies in the window
+# s, p and d electrons per atom: what the bulk DOS must contain below the Fermi level
+VALENCE_ELECTRONS = {'Al': 3, 'Ni': 10, 'Cu': 11, 'Pd': 10, 'Ag': 11, 'Pt': 10, 'Au': 11}
+
+# Water layer with Langevin MD (water_md.py)
+WATER_SLAB_SIZE = (6, 6, 2)                 # wide metal slab, the second number must be even
+WATER_LAYERS = 3                            # layers of molecules at the start
+WATER_SPACING = 3.0                         # smallest sideways distance at the start, Angstrom
+WATER_GAP = 3.0                             # metal to first water layer at the start, Angstrom
+WATER_VACUUM = 15.0                         # empty space above the water, Angstrom
+WATER_DENSITY = 0.0334                      # molecules per cubic Angstrom (1 g/cm^3)
+WATER_RC = 6.5                              # cutoff, below half the shortest cell side, Angstrom
+WATER_FIRST_LAYER = 4.0                     # O atoms below this height are the first layer, Angstrom
+WATER_BIN = 0.25                            # slice thickness of the density profile, Angstrom
+MD_TEMP = 300                               # Kelvin
+MD_TIMESTEP = 2                             # fs
+MD_FRICTION = 0.01                          # thermostat strength, 1/fs
+MD_EQUIL_STEPS = 2500                       # 5 ps, not used for the results
+MD_PROD_STEPS = 5000 if FAST else 50000     # 10 ps or 100 ps
+MD_RECORD = 10                              # record a frame every this many steps
+# Lennard-Jones r0 (Angstrom) and strength (kcal/mol) of the metals,
+# Heinz et al., J. Phys. Chem. C 112, 17281 (2008), 12-6 form
+METAL_LJ = {'Al': (2.925, 4.02), 'Ni': (2.552, 5.65), 'Cu': (2.616, 4.72),
+            'Pd': (2.819, 6.15), 'Ag': (2.955, 4.56), 'Pt': (2.845, 7.80),
+            'Au': (2.951, 5.29)}

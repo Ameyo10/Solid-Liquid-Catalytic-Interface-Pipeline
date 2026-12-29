@@ -26,12 +26,18 @@
 #   bash launch.sh vib                  vibrations.py (CO) for settings.VALIDATION_METALS, on every site
 #                                       that minima hopping found (needs hop)
 #   bash launch.sh vib Cu hcp top       any mix of metals and sites, as for ads
+#   bash launch.sh bands                bands_dos.py for settings.VALIDATION_METALS (needs bulk)
+#   bash launch.sh bands Ni Pd          bands_dos.py for the metals you name
+#   bash launch.sh water                water_md.py for settings.VALIDATION_METALS (needs bulk);
+#                                       1 process per job, its force formulas are not parallel
+#   bash launch.sh water Ni Pd          water_md.py for the metals you name
 #   bash launch.sh <task> --dry-run ... only check the jobs (no GPAW, nothing started)
 #
 # Every job is checked with --dry-run first; if one fails, nothing is started.
 # Output:  logs/<job>.out          e.g. logs/bulk_eos_Cu.out, logs/refs_slab_Cu.out,
 #                                  logs/ads_Cu_C_fcc.out, logs/scan_Cu_C.out, logs/neb_Cu_C.out,
-#                                  logs/vac_Cu.out, logs/hop_Cu.out, logs/vib_Cu_hcp.out
+#                                  logs/vac_Cu.out, logs/hop_Cu.out, logs/vib_Cu_hcp.out,
+#                                  logs/bands_Cu.out, logs/water_Cu.out
 #          logs/launch_<task>.out  when each job started and finished (exit code)
 # GPAW's own logs are logs/gpaw_<label>.txt.
 
@@ -45,7 +51,7 @@ PHYSICAL_CORES=8    # this PC: 8 cores (16 threads); don't run more processes th
 MAX_JOBS=$(( PHYSICAL_CORES / NPROC ))
 
 usage() {
-    sed -n '6,29p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '6,34p' "$0" | sed 's/^# \{0,1\}//' >&2
 }
 
 setting() {   # print a list from settings.py, space separated
@@ -185,6 +191,20 @@ case "$task" in
                 add_job "vib_${metal}_${site}|vibrations.py ${metal} --site ${site}"
             done
         done
+        ;;
+    bands)
+        if (( $# > 0 )); then metals=("$@"); else read -r -a metals <<< "$(setting VALIDATION_METALS)"; fi
+        for metal in "${metals[@]}"; do
+            add_job "bands_${metal}|bands_dos.py ${metal}"
+        done
+        ;;
+    water)
+        if (( $# > 0 )); then metals=("$@"); else read -r -a metals <<< "$(setting VALIDATION_METALS)"; fi
+        for metal in "${metals[@]}"; do
+            add_job "water_${metal}|water_md.py ${metal}"
+        done
+        # Classical force field: more processes would only repeat the same work.
+        NPROC=1
         ;;
     *)
         usage
